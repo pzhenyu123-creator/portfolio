@@ -59,7 +59,40 @@ def block(b):
         return f'<section class="cs-block g4"{sid}><p class="mono">{b["label"]}</p>{inner}</section>'
     raise ValueError(t)
 
-def page(c, nxt, idx, total):
+HEAD = {"bold": '<link rel="stylesheet" href="../styles.css" />',
+        "minimal": '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 fill=%22%231a1a18%22/%3E%3Ctext x=%2232%22 y=%2246%22 font-family=%22Georgia,serif%22 font-style=%22italic%22 font-size=%2240%22 text-anchor=%22middle%22 fill=%22%23f6f5ef%22%3EE%3C/text%3E%3C/svg%3E" />\n  <link rel="stylesheet" href="../minimal.css" />\n  <link rel="stylesheet" href="../case.css" />'}
+BODY = {"bold": "page", "minimal": "detail detail--{kind}"}
+SUB = {"bold": ' g4"><div></div', "minimal": '"'}
+def _nav_bold(c, idx, total):
+    return f'''  <div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <header class="nav g4 mono">
+    <a href="../index.html" class="nav__logo"><span class="ast">✳</span> EINOR</a>
+    <a href="../index.html#{c.get("back", "works")}">← {c.get("back_label", "All Works<em>全部作品</em>")}</a>
+    <span class="nav__crumb">{c.get("crumb", f"Case {idx:02d} / {total:02d}")}</span>
+    <a href="../index.html#contact">Contact<em>联系</em></a>'''
+def _nav_min(c, idx, total):
+    return f'''  <header class="bar">
+    <a href="../index.html" class="signature">EINOR <span>/ 彭震宇</span></a>
+    <nav class="detail-nav" aria-label="案例导航">
+      <a href="../index.html#{c.get("back", "works")}">← {c.get("back_label", "All Works<em>全部作品</em>")}</a>
+      <a href="../index.html#contact">联系 ↗</a>
+    </nav>'''
+NAV = {"bold": _nav_bold, "minimal": _nav_min}
+
+import re as _re
+def editorial(h, c):
+    """简约版：标题逐行错位 + 方括号标注（参考 Ibrahem Hasan）"""
+    tag = c["labels"][1]
+    h = h.replace('<h1 class="cs-title">', '<h1 class="cs-title stag">', 1)
+    h = h.replace('</h1>', f'<b class="tag mono">[ {tag} ]</b></h1>', 1)
+    def split(m):
+        lines = m.group(1).split("<br />")
+        cls = ["", "s1", "s2", "s3"]
+        inner = "".join(f'<span class="{cls[min(i,3)]}">{t}</span>' for i, t in enumerate(lines))
+        return f'<div class="cs-block__body"><h2 class="stag">{inner}</h2>'
+    return _re.sub(r'<div class="cs-block__body"><h2>(.*?)</h2>', split, h)
+
+def page(c, nxt, idx, total, theme="bold"):
     title_lines = "".join(f'<span class="{cls}">{txt}</span>' for cls, txt in c["title"])
     facts = "".join(f'<div><p class="mono">{f[0]}</p><strong>{f[1]}</strong>{f[2]}<em>{f[3]}</em></div>' for f in c["facts"])
     labels = "".join(f"<span>[ {l} ]</span>" for l in c["labels"])
@@ -72,22 +105,17 @@ def page(c, nxt, idx, total):
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{c["page_title"]} — 彭震宇 EINOR</title>
   <meta name="description" content="{html.escape(c["desc"])}" />
-  <link rel="stylesheet" href="../styles.css" />
+  {HEAD[theme]}
 </head>
-<body class="page">
+<body class="{BODY[theme].format(kind=c.get("kind", "case"))}">
   <!-- 本页由 _build/build.py 生成，改内容请编辑 _build/data_*.py -->
-  <div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <header class="nav g4 mono">
-    <a href="../index.html" class="nav__logo"><span class="ast">✳</span> EINOR</a>
-    <a href="../index.html#{c.get("back", "works")}">← {c.get("back_label", "All Works<em>全部作品</em>")}</a>
-    <span class="nav__crumb">{c.get("crumb", f"Case {idx:02d} / {total:02d}")}</span>
-    <a href="../index.html#contact">Contact<em>联系</em></a>
+{NAV[theme](c, idx, total)}
   </header>
   <main>
     <section class="cs-hero">
       <div class="intro__labels g4 mono">{labels}</div>
       <h1 class="cs-title">{title_lines}</h1>
-      <div class="cs-sub g4"><div></div><p class="zh">{c["zh"]}<em>{c["zh_en"]}</em></p>{link}</div>
+      <div class="cs-sub{SUB[theme]}><p class="zh">{c["zh"]}<em>{c["zh_en"]}</em></p>{link}</div>
       {img(c["cover"], "cs-cover " + c.get("cover_cls", "")) if c.get("cover") else ""}
     </section>
     <section class="cs-facts g4">{facts}</section>
@@ -109,10 +137,17 @@ def page(c, nxt, idx, total):
 '''
 
 if __name__ == "__main__":
-    cases = load_cases(); os.makedirs(OUT, exist_ok=True)
-    for group in ("case", "topic", "job"):
-        gs = [c for c in cases if c.get("kind", "case") == group]
-        for i, c in enumerate(gs):
-            nxt = gs[(i + 1) % len(gs)]
-            open(os.path.join(OUT, c["slug"] + ".html"), "w").write(page(c, nxt, i + 1, len(gs)))
-            print("work/" + c["slug"] + ".html")
+    cases = load_cases()
+    # 吸睛版 → work/，简约版 → minimal/work/（共用同一份内容与 assets）
+    for theme, out in (("bold", OUT), ("minimal", os.path.join(ROOT, "minimal", "work"))):
+        os.makedirs(out, exist_ok=True)
+        for group in ("case", "topic", "job"):
+            gs = [c for c in cases if c.get("kind", "case") == group]
+            for i, c in enumerate(gs):
+                nxt = gs[(i + 1) % len(gs)]
+                h = page(c, nxt, i + 1, len(gs), theme)
+                if theme == "minimal":
+                    h = editorial(h, c)
+                    h = h.replace('"../assets/', '"../../assets/').replace('  <script src="../script.js"></script>', '')
+                open(os.path.join(out, c["slug"] + ".html"), "w").write(h)
+        print(theme, "→", os.path.relpath(out, ROOT))

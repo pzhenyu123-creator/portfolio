@@ -4,7 +4,7 @@ CASES = [
   "slug": "torras-portugal",
   "page_title": "TORRAS × Portugal 世界杯联名",
   "desc": "图拉斯 × 葡萄牙国家队世界杯联名与新品上市 Campaign。",
-  "labels": ["Case 01", "Campaign 营销", "TORRAS × FPF", "2025.12 — 2026.7"],
+  "labels": ["Case 01", "Campaign 营销", "TORRAS × FPF", "2025.12 — 2026.07"],
   "title": [("", "TORRAS"), ("s1", "<i>×</i> Portugal")],
   "next_title": ["TORRAS", "× Portugal"],
   "zh": "图拉斯 × 葡萄牙国家队 · 世界杯联名与新品上市",

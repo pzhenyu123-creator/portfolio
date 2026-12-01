@@ -1,24 +1,26 @@
-# 彭震宇 EINOR · 个人作品集网站
+# 彭震宇 EINOR · 个人作品集网站（两个版本）
 
-纯静态网页，双击 `index.html` 或用任意静态托管（GitHub Pages / Vercel）打开。
+| 版本 | 入口 | 适合投 |
+|---|---|---|
+| 吸睛版 Bold | `index.html` | 广告公司、创意机构、导演岗位 |
+| 简约版 Minimal | `minimal/index.html` | 大厂、品牌方、视频主管岗位 |
+
+两个版本共用同一份内容和图片，只是外观不同。
 
 ## 结构
-- `index.html`：主页（中英并排，4 栏网格）
-- `work/*.html`：6 个案例详情页（由脚本生成）
-- `styles.css`：全站样式，颜色与字体变量在顶部 `:root`
-- `script.js`：时间码、滚动进场
-- `assets/work/`：作品画面；`assets/resume.pdf`：简历
-- `_build/`：案例页生成脚本
+- `index.html` `styles.css` `script.js`：吸睛版首页
+- `work/*.html`：吸睛版二级页面（生成）
+- `minimal/index.html` `minimal/minimal.css` `minimal/case.css` `minimal/script.js`：简约版
+- `assets/fonts/`：简约版用的开源字体（OFL）
+- `minimal/work/*.html`：简约版二级页面（生成）
+- `_build/data_*.py`：二级页面的内容（两版共用）
+- `assets/`：图片与简历（两版共用）
 
-## 修改案例页
-编辑 `_build/data_1.py`、`_build/data_2.py` 后运行：
+## 修改二级页面内容
+编辑 `_build/data_*.py` 后运行，两个版本会同时更新：
 
 ```bash
 python3 _build/build.py
 ```
 
-## 本地预览
-```bash
-python3 -m http.server 8123
-# 打开 http://127.0.0.1:8123
-```
+注意：两个首页（`index.html` 和 `minimal/index.html`）是分别手写的，改首页上的文字或数据时两边都要改。
